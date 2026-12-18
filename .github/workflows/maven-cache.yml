@@ -22,15 +22,7 @@ env:
 
 jobs:
   cache:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-22.04, prefix: gs, profiles: release }
-          - { os: ubuntu-22.04, prefix: gs-fips, profiles: 'release,fips' }
-          - { os: windows-latest, prefix: gs, profiles: 'release,windows-github-build' }
-          - { os: macos-latest, prefix: gs, profiles: 'release,macos-github-build' }
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-22.04
     steps:
     - uses: actions/checkout@v7
     - name: Set up JDK
@@ -47,25 +39,27 @@ jobs:
       uses: actions/cache/restore@v6
       with:
         path: ~/.m2/repository
-        key: ${{ matrix.prefix }}-${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+        key: gs-maven-${{ hashFiles('**/pom.xml') }}
         lookup-only: true
+        enableCrossOsArchive: true
     - name: Restore an older cache to start from
       if: steps.lookup.outputs.cache-hit != 'true'
       uses: actions/cache/restore@v6
       with:
         path: ~/.m2/repository
-        key: ${{ matrix.prefix }}-${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+        key: gs-maven-${{ hashFiles('**/pom.xml') }}
         restore-keys: |
-          ${{ matrix.prefix }}-${{ runner.os }}-maven-
+          gs-maven-
+        enableCrossOsArchive: true
     - name: Download dependencies and plugins
       if: steps.lookup.outputs.cache-hit != 'true'
-      shell: bash
       run: |
-        mvn -B -ntp -U -T1C -DskipTests -P${{ matrix.profiles }} -f src/pom.xml install
-        mvn -B -ntp -nsu -T1C -DskipTests -PcommunityRelease -f src/community/pom.xml install
+        # -Dqa adds the QA plugins, and the no-match test filter lets surefire resolve its providers
+        # without running any test
+        mvn -B -ntp -U -T1C -Dqa -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Prelease -f src/pom.xml install
+        mvn -B -ntp -nsu -T1C -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -PcommunityRelease,pending -f src/community/pom.xml install
     - name: Remove SNAPSHOT jars from repository
       if: steps.lookup.outputs.cache-hit != 'true'
-      shell: bash
       run: |
         find ~/.m2/repository -name "*SNAPSHOT*" -type d | xargs rm -rf {}
     - name: Save cache
@@ -73,4 +67,5 @@ jobs:
       uses: actions/cache/save@v6
       with:
         path: ~/.m2/repository
-        key: ${{ matrix.prefix }}-${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+        key: gs-maven-${{ hashFiles('**/pom.xml') }}
+        enableCrossOsArchive: true

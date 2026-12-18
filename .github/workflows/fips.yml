@@ -42,11 +42,10 @@ jobs:
       uses: actions/cache/restore@v6
       with:
         path: ~/.m2/repository
-        # Own key: this build resolves the FIPS BouncyCastle line, which the other jobs must not
-        # pick up from a shared cache.
-        key: gs-fips-${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+        key: gs-maven-${{ hashFiles('**/pom.xml') }}
         restore-keys: |
-          gs-fips-${{ runner.os }}-maven-
+          gs-maven-
+        enableCrossOsArchive: true
     - name: Build with Maven in FIPS mode
       run: |
         mvn --version

@@ -38,9 +38,10 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
-          key: gs-${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          key: gs-maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: |
-            gs-${{ runner.os }}-maven-
+            gs-maven-
+          enableCrossOsArchive: true
 
       - name: Build geoserver.war
         working-directory: build/cite
