@@ -54,10 +54,8 @@ jobs:
     - name: Download dependencies and plugins
       if: steps.lookup.outputs.cache-hit != 'true'
       run: |
-        # -Dqa adds the QA plugins, and the no-match test filter lets surefire resolve its providers
-        # without running any test
-        mvn -B -ntp -U -T1C -Dqa -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Prelease -f src/pom.xml install
-        mvn -B -ntp -nsu -T1C -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -PcommunityRelease,pending -f src/community/pom.xml install
+        mvn -B -ntp -U -T1C -DskipTests -Prelease -f src/pom.xml install
+        mvn -B -ntp -nsu -T1C -DskipTests -PcommunityRelease,pending -f src/community/pom.xml install
     - name: Remove SNAPSHOT jars from repository
       if: steps.lookup.outputs.cache-hit != 'true'
       run: |
