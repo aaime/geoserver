@@ -34,8 +34,8 @@ jobs:
         uses: stCarolas/setup-maven@v5.1
         with:
           maven-version: 3.9.16
-      - name: Maven repository caching
-        uses: actions/cache@v6
+      - name: Restore Maven repository cache
+        uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
           key: gs-${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}

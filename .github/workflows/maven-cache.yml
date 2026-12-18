@@ -1,0 +1,76 @@
+name: Maven repository cache
+
+# Pull request builds can only restore caches saved on their own ref or on the base branch, and
+# they only restore: this workflow is the one that saves, so every pull request starts from a
+# filled ~/.m2 instead of downloading all dependencies from repo.osgeo.org.
+on:
+  push:
+    branches:
+      - main
+      - '[0-9]+.[0-9]+.x'
+    paths:
+      - '**/pom.xml'
+      - '.github/workflows/maven-cache.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAVEN_OPTS: -Xmx2g -Daether.connector.basic.threads=8 -Daether.metadataResolver.threads=8 -Dmaven.wagon.httpconnectionManager.ttlSeconds=25 -Dmaven.wagon.http.retryHandler.count=3 -Dspotless.apply.skip=true
+
+jobs:
+  cache:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, prefix: gs, profiles: release }
+          - { os: ubuntu-22.04, prefix: gs-fips, profiles: 'release,fips' }
+          - { os: windows-latest, prefix: gs, profiles: 'release,windows-github-build' }
+          - { os: macos-latest, prefix: gs, profiles: 'release,macos-github-build' }
+    runs-on: ${{ matrix.os }}
+    steps:
+    - uses: actions/checkout@v7
+    - name: Set up JDK
+      uses: actions/setup-java@v6
+      with:
+        java-version: 17
+        distribution: 'temurin'
+    - name: Set up Maven
+      uses: stCarolas/setup-maven@v5.1
+      with:
+        maven-version: 3.9.16
+    - name: Check for an existing cache
+      id: lookup
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/.m2/repository
+        key: ${{ matrix.prefix }}-${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+        lookup-only: true
+    - name: Restore an older cache to start from
+      if: steps.lookup.outputs.cache-hit != 'true'
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/.m2/repository
+        key: ${{ matrix.prefix }}-${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+        restore-keys: |
+          ${{ matrix.prefix }}-${{ runner.os }}-maven-
+    - name: Download dependencies and plugins
+      if: steps.lookup.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mvn -B -ntp -U -T1C -DskipTests -P${{ matrix.profiles }} -f src/pom.xml install
+        mvn -B -ntp -nsu -T1C -DskipTests -PcommunityRelease -f src/community/pom.xml install
+    - name: Remove SNAPSHOT jars from repository
+      if: steps.lookup.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        find ~/.m2/repository -name "*SNAPSHOT*" -type d | xargs rm -rf {}
+    - name: Save cache
+      if: steps.lookup.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ~/.m2/repository
+        key: ${{ matrix.prefix }}-${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}

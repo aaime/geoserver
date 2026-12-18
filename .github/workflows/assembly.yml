@@ -36,8 +36,8 @@ jobs:
       uses: stCarolas/setup-maven@v5.1
       with:
         maven-version: 3.9.16
-    - name: Maven repository caching
-      uses: actions/cache@v6
+    - name: Restore Maven repository cache
+      uses: actions/cache/restore@v6
       with:
         path: ~/.m2/repository
         key: gs-${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
@@ -74,8 +74,3 @@ jobs:
         # Run each extension and community module through a startup test
         cd build/assembly_test
         mvn -B -ntp clean install
-    - name: Remove SNAPSHOT and -TEST jars from repository
-      if: always()
-      run: |
-        find ~/.m2/repository -name "*SNAPSHOT*" -type d | xargs rm -rf {}
-        find ~/.m2/repository -name "*-TEST" -type d | xargs rm -rf {}

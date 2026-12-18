@@ -30,8 +30,8 @@ jobs:
       uses: stCarolas/setup-maven@v5.1
       with:
         maven-version: 3.9.16
-    - name: Maven repository caching
-      uses: actions/cache@v6
+    - name: Restore Maven repository cache
+      uses: actions/cache/restore@v6
       with:
         path: ~/.m2/repository
         key: gs-${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
@@ -49,10 +49,6 @@ jobs:
     - name: Build community and online test modules without unit tests, but applying formatting checks
       run: |
         mvn -B -ntp -nsu -U -T1C -fae -Dspotless.action=check -Dpom.fmt.action=verify -DskipTests -Prelease,communityRelease -f src/community/pom.xml clean install
-    - name: Remove SNAPSHOT jars from repository
-      if: always()
-      run: |
-        find ~/.m2/repository -name "*SNAPSHOT*" -type d | xargs rm -rf {}
  
 #    - uses: lcollins/pmd-github-action@v3.0.0
 #      if: always()

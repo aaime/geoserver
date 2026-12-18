@@ -42,8 +42,8 @@ jobs:
       uses: stCarolas/setup-maven@v5.1
       with:
         maven-version: 3.9.16
-    - name: Maven repository caching
-      uses: actions/cache@v6
+    - name: Restore Maven repository cache
+      uses: actions/cache/restore@v6
       with:
         path: ~/.m2/repository
         key: gs-${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
@@ -59,7 +59,3 @@ jobs:
     - name: Build pending modules with tests
       run: |
         mvn -B -ntp -nsu -T1C -fae -Ppending -f src/community/pom.xml install
-    - name: Remove SNAPSHOT jars from repository
-      if: always()
-      run: |
-        find ~/.m2/repository -name "*SNAPSHOT*" -type d | xargs rm -rf {}
