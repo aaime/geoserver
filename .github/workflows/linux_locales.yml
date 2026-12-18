@@ -48,9 +48,10 @@ jobs:
       uses: actions/cache/restore@v6
       with:
         path: ~/.m2/repository
-        key: gs-maven-${{ hashFiles('**/pom.xml') }}
+        key: gs-maven-${{ github.base_ref }}
         restore-keys: |
-          gs-maven-
+          gs-maven-${{ github.base_ref }}-
+          gs-maven-main-
         enableCrossOsArchive: true
     - name: Install locales
       run: |

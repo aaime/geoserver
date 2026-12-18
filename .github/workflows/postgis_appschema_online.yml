@@ -47,9 +47,10 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ~/.m2/repository
-          key: gs-maven-${{ hashFiles('**/pom.xml') }}
+          key: gs-maven-${{ github.base_ref }}
           restore-keys: |
-            gs-maven-
+            gs-maven-${{ github.base_ref }}-
+            gs-maven-main-
           enableCrossOsArchive: true
       - name: Build GeoServer dependent modules (no tests, prepare fresh artifacts)
         run: mvn -B clean install -T1C -U --file src/pom.xml -Prelease,app-schema-online-test -DskipTests -pl :gs-app-schema-postgis-test -am -Dspotless.apply.skip=true
